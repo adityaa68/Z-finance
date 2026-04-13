@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z-Finance | AI-Powered Wealth Hub</title>
+    <meta name="description" content="The ultimate Gen Z finance dashboard with AI advisor, expense tracking, and goal planning.">
+    <!-- Google Fonts: Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+    <!-- Auth Screen -->
+    <div id="auth-overlay" class="overlay glass active">
+        <div class="onboarding-card">
+            <i data-lucide="users" class="logo-icon large"></i>
+            <h1>Who is using Z-Finance?</h1>
+            <p>Enter your username to access your personal space.</p>
+            
+            <form id="auth-form">
+                <div class="input-group">
+                    <label>Username</label>
+                    <input type="text" id="auth-username" placeholder="e.g. Alex" required>
+                </div>
+                <button type="submit" class="btn-primary">Login <i data-lucide="arrow-right"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Onboarding Screen -->
+    <div id="onboarding-overlay" class="overlay glass">
+        <div class="onboarding-card">
+            <i data-lucide="zap" class="logo-icon large"></i>
+            <h1>Welcome to Z-Finance</h1>
+            <p>Let's set up your wealth dashboard. Everything is stored locally on your device.</p>
+            
+            <form id="onboarding-form">
+
+                <div class="input-group">
+                    <label>Monthly Salary (₹)</label>
+                    <input type="number" id="ob-income" placeholder="e.g. 50000" step="0.01" required>
+                </div>
+                <button type="submit" class="btn-primary">Get Started <i data-lucide="arrow-right"></i></button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Smart Warning Modal -->
+    <div id="warning-modal" class="overlay">
+        <div class="modal-card glass">
+            <i data-lucide="alert-triangle" class="warning-icon"></i>
+            <h2>Budget Warning!</h2>
+            <p id="warning-msg">Adding this will put you over your Food budget.</p>
+            <div class="modal-actions">
+                <button id="cancel-expense" class="btn-secondary">Cancel</button>
+                <button id="confirm-expense" class="btn-primary">Proceed Anyway</button>
+            </div>
+        </div>
+    </div>
+    <div id="bg-glow"></div>
+    <div id="app-container">
+        <!-- Sidebar Navigation -->
+        <nav id="sidebar">
+            <div class="logo">
+                <i data-lucide="zap" class="logo-icon"></i>
+                <span class="logo-text">Z-FINANCE</span>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-section="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li data-section="expenses">
+                    <i data-lucide="plus-circle"></i>
+                    <span>Add Expense</span>
+                </li>
+                <li data-section="ai-advisor">
+                    <i data-lucide="message-square"></i>
+                    <span>AI Advisor</span>
+                </li>
+                <li data-section="goals">
+                    <i data-lucide="target"></i>
+                    <span>Goal Planner</span>
+                </li>
+                <li data-section="wallet">
+                    <i data-lucide="wallet"></i>
+                    <span>My Wallet</span>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar" id="sidebar-avatar">U</div>
+                    <div class="user-info">
+                        <p class="name" id="sidebar-username">User</p>
+                        <button id="logout-btn" class="btn-small secondary" style="margin-top: 5px; width: 100%; padding: 4px; font-size: 11px;">Switch User</button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <header>
+                <div class="h-left">
+                    <h1 id="section-title">Finance Dashboard</h1>
+                    <p id="section-subtitle">Track your wealth, spending breakdown, and budget health at a glance.</p>
+                </div>
+                <div class="h-right">
+                    <div class="balance-card glass">
+                        <span class="label">Net Balance</span>
+                        <span class="value" id="net-balance">₹0.00</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="content-viewport">
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="content-section active">
+                    <div class="grid-layout">
+                        <div class="card glass chart-container">
+                            <h3><i data-lucide="pie-chart"></i> Spending Breakdown</h3>
+                            <canvas id="expenseChart"></canvas>
+                        </div>
+                        <div class="card glass stats-container">
+                            <h3><i data-lucide="activity"></i> Quick Stats</h3>
+                            <div class="stat-row">
+                                <span class="stat-label">Monthly Budget</span>
+                                <span class="stat-value" id="budget-val">₹2,500</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Total Spent</span>
+                                <span class="stat-value highlight" id="spent-val">$0</span>
+                            </div>
+                            <div class="stat-row" id="goals-stat-row" style="display: none;">
+                                <span class="stat-label">Total Saved (Goals)</span>
+                                <span class="stat-value" id="saved-val">₹0</span>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-bar" id="budget-progress"></div>
+                            </div>
+                            <p class="progress-text" id="progress-desc">0% of budget used</p>
+                        </div>
+                        <div class="card glass full-width recent-transactions">
+                            <h3><i data-lucide="history"></i> Recent Transactions</h3>
+                            <div id="transaction-list" class="transactions">
+                                <!-- Dynamic transactions here -->
+                                <p class="empty-msg">No transactions yet. Start spending! (Not too much tho 😉)</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Expense Entry Section -->
+                <section id="expenses" class="content-section">
+                    <div class="card glass central-entry">
+                        <h2>Log an Expense</h2>
+                        <form id="expense-form">
+                            <div class="input-group">
+                                <label>Amount (₹)</label>
+                                <input type="number" id="exp-amount" placeholder="0.00" step="0.01" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Description</label>
+                                <input type="text" id="exp-desc" placeholder="What'd you buy?" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Category</label>
+                                <select id="exp-category">
+                                    <option value="Food & Drinks">🍔 Food & Drinks</option>
+                                    <option value="Entertainment">🎮 Entertainment</option>
+                                    <option value="Shopping">🛍️ Shopping</option>
+                                    <option value="Transport">🚗 Transport</option>
+                                    <option value="Bills">🧾 Bills</option>
+                                    <option value="Other">✨ Other</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Note (Optional)</label>
+                                <textarea id="exp-note" placeholder="Add a quick note..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-primary">Add Expense <i data-lucide="plus-circle"></i></button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- AI Advisor Section -->
+                <section id="ai-advisor" class="content-section">
+                    <div class="chat-container card glass">
+                        <div id="chat-messages" class="chat-messages">
+                            <div class="message ai">
+                                <div class="msg-bubble">Hey! I'm your AI Spending Advisor. Ask me anything about your money or how to save for that trip! ✈️</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" placeholder="Ask AI advisor...">
+                            <button id="send-chat" class="btn-icon"><i data-lucide="send"></i></button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Goals Section -->
+                <section id="goals" class="content-section">
+                    <div class="grid-layout">
+                        <div class="card glass goal-setter">
+                            <h2>New Goal</h2>
+                            <div class="input-group">
+                                <label>What are you saving for?</label>
+                                <input type="text" id="goal-name" placeholder="e.g., MacBook Pro">
+                            </div>
+                            <div class="input-group">
+                                <label>Target Amount (₹)</label>
+                                <input type="number" id="goal-target" placeholder="2000">
+                            </div>
+                            <div class="input-group">
+                                <label>Monthly Contribution (₹)</label>
+                                <input type="number" id="goal-monthly" placeholder="200">
+                            </div>
+                            <div class="input-group">
+                                <label>Already Saved (₹) - Optional</label>
+                                <input type="number" id="goal-saved" placeholder="0">
+                            </div>
+                            <button id="calc-goal" class="btn-primary">Generate Plan</button>
+                            <div id="goal-plan-output" style="display: none; margin-top: 1.5rem; padding: 1rem; background: rgba(0, 242, 254, 0.05); border-left: 3px solid var(--accent-primary); border-radius: 8px;">
+                                <p id="goal-plan-text" style="font-size: 0.9rem; color: var(--text-muted); margin: 0;"></p>
+                            </div>
+                        </div>
+                        <div class="card glass full-width goal-ai-summary" id="ai-goal-summary-card" style="display: none; margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <h3 style="margin: 0;"><i data-lucide="sparkles"></i> AI Monthly Check-in</h3>
+                                <span id="ai-goal-status" class="status-badge">Analyzing...</span>
+                            </div>
+                            <p id="ai-goal-summary-text">Analyzing your financial vibe...</p>
+                        </div>
+                        <div class="card glass full-width goal-tracker">
+                            <h3><i data-lucide="award"></i> Active Goals</h3>
+                            <div id="active-goals-list" class="goals-list">
+                                <p class="empty-msg">No active goals. Set one to start your wealth journey!</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="wallet" class="content-section">
+                    <div class="card glass central-entry">
+                        <h2>Budget Setup</h2>
+                        <p class="section-desc">Set your starting balance and individual category limits.</p>
+                        <form id="wallet-form">
+                            <div class="grid-2-col">
+                                <div class="input-group">
+                                    <label>Total Balance (₹)</label>
+                                    <input type="number" id="wallet-total" placeholder="5000" step="0.01" required>
+                                </div>
+                                <div class="input-group">
+                                    <label>Monthly Income (₹)</label>
+                                    <input type="number" id="wallet-income" placeholder="3000" step="0.01" required>
+                                </div>
+                            </div>
+                            <hr class="separator">
+                            <h3>Category Limits</h3>
+                            <div id="category-inputs" class="category-inputs">
+                                <!-- Dynamic category inputs -->
+                            </div>
+                            <button type="submit" class="btn-primary">Save Configuration <i data-lucide="save"></i></button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals / Notifications -->
+    <div id="notification" class="notification"></div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
